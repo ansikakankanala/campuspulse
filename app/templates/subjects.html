@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% macro button(url, label) %}
+<form method="post" action="{{ url }}" class="d-inline" onsubmit="return confirm('Delete permanently?')">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="btn btn-sm btn-link text-danger">{{ label }}</button>
+</form>
+{% endmacro %}
+{% block content %}
+<h1>Units</h1><p>Create and assign courses under <a href="{{ url_for('catalog.structure') }}">Courses</a>.</p>
+<div class="row g-5">
+  <div>
+    {% for s in subjects %}
+      <section class="margin-note mb-4">
+        <h2>{{ s.code }}: {{ s.name }}</h2>
+        <p>{% for m in s.mappings if m.active %}{{ m.department.name }}, semester {{ m.semester }}. {% endfor %}{{ button(url_for('resources.remove', kind='subject', id=s.id), 'Delete subject') }}</p>
+        {% for u in s.units %}<div>Unit {{ u.number }}: {{ u.title }} {{ button(url_for('resources.remove', kind='unit', id=u.id), 'Delete') }}</div>{% endfor %}
+        <form method="post" action="{{ url_for('resources.add_unit', id=s.id) }}" class="d-flex gap-2 mt-2">
+          {{ unit_form.csrf_token }}
+          <input name="number" type="number" min="1" max="20" class="form-control w-25" placeholder="No." aria-label="Unit number" required>
+          <input name="title" maxlength="100" class="form-control" placeholder="Unit title" aria-label="Unit title" required>
+          <button class="btn btn-outline-dark text-nowrap">Add unit</button>
+        </form>
+      </section>
+    {% else %}<p>No subjects yet. Add the first one.</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}

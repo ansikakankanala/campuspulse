@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Analytics</h1>
+<div class="row row-cols-2 row-cols-md-4 g-4 mb-5">
+  {% for label, value in data.totals.items() %}<div class="col"><div class="margin-note"><div class="h2 mb-0">{{ value }}</div>{{ label }}</div></div>{% endfor %}
+</div>
+<div class="row g-5 mb-5">
+  <div class="col-lg-7"><h2>Questions in the last 14 days</h2><canvas id="trend" aria-label="Questions per day" role="img"></canvas></div>
+  <div class="col-lg-5"><h2>Questions by subject</h2><canvas id="subjects" aria-label="Questions per subject" role="img"></canvas></div>
+</div>
+<div class="row g-4">
+  {% for title, rows in [("Popular questions", data.topics), ("Most opened documents", data.views), ("Most cited documents", data.cited)] %}
+    <div class="col-md-4"><h2>{{ title }}</h2><ol>{% for name, n in rows %}<li>{{ name }} ({{ n }})</li>{% else %}<li>No data yet.</li>{% endfor %}</ol></div>
+  {% endfor %}
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script>
+  for (const [id, type, d] of [["trend", "line", {{ data.trend|tojson }}], ["subjects", "bar", {{ data.subjects|tojson }}]]) {
+    new Chart(document.getElementById(id), {type, data: {labels: d.labels, datasets: [{data: d.values, borderColor: "#3546c4", backgroundColor: "#3546c4"}]},
+      options: {plugins: {legend: {display: false}}, scales: {y: {beginAtZero: true, ticks: {precision: 0}}}}});
+  }
+</script>
+{% endblock %}

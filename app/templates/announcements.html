@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Announcements</h1>
+<form method="post" class="narrow mb-5">
+  {{ form.csrf_token }}
+  {% for f in (form.title, form.body, form.valid_until) %}
+    {{ f.label(class="form-label") }}{{ f(class="form-control") }}
+    {% for e in f.errors %}<div class="text-danger">{{ e }}</div>{% endfor %}
+  {% endfor %}
+  {{ form.submit(class="btn btn-primary mt-3") }}
+</form>
+{% for a in rows %}
+  <div class="margin-note mb-3"><h2>{{ a.title }}</h2><p>{{ a.body }}<br><small>Valid until {{ a.valid_until.strftime('%d %b %Y') }}{% if a.valid_until < today %} (expired){% endif %}</small></p>
+    <form method="post" action="{{ url_for('main.delete_announcement', id=a.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-link text-danger">Delete</button></form></div>
+{% endfor %}
+{% endblock %}

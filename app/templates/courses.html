@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="welcome"><h1>My courses</h1>
+  <p>{% with p = current_user.profile %}{% if p %}{{ p.department }}, semester {{ p.semester }}{% endif %}{% endwith %}{% if roll %} · Roll {{ roll.roll_number }}{% endif %}</p></section>
+<div class="cards">
+{% for c in courses %}{% set docs = documents|selectattr("subject_id", "equalto", c.id)|list %}
+  <article class="card course"><span class="code">{{ c.code }}</span><h2>{{ c.name }}</h2>
+    <p>Units: {{ c.units|length }} · Materials: {{ docs|rejectattr("doc_type", "equalto", "Question paper")|list|length }} · Papers: {{ docs|selectattr("doc_type", "equalto", "Question paper")|list|length }}</p>
+    <a class="btn btn-primary" href="{{ url_for('dashboard.subject', id=c.id) }}">Open course</a></article>
+{% else %}<div class="card"><h2>No courses yet</h2><p>Your administrator needs to assign courses to your department and semester.</p></div>{% endfor %}
+</div>
+{% endblock %}

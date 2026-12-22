@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Knowledge gaps</h1>
+<p>Questions the course documents couldn’t answer. Nothing is published until you add it.</p>
+{% for g in groups %}
+  <div class="margin-note mb-3">
+    <h2>{{ g.question }}</h2>
+    <p>{{ g.subject }}, asked {{ g.count }} {{ "time" if g.count == 1 else "times" }}</p>
+    <form method="post" action="{{ url_for('insights.reviewed') }}" class="d-flex gap-3 flex-wrap">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="ids" value="{{ g.ids }}">
+      <a href="{{ url_for('router.manage', q=g.question) }}">Write an answer</a>
+      <a href="{{ url_for('resources.edit') }}">Upload material</a>
+      <button class="btn btn-sm btn-outline-dark">Mark reviewed</button>
+    </form>
+  </div>
+{% else %}<p>No open gaps.</p>{% endfor %}
+<h2 class="mt-5">Student feedback</h2>
+<p>Helpful: {{ helpful }}. Not helpful: {{ unhelpful|length }}.</p>
+<ul>{% for q in unhelpful %}<li>{{ q }}</li>{% endfor %}</ul>
+{% endblock %}

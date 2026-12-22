@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}<span id="answers"></span>
+<h1>Predefined answers</h1>
+<div class="row g-5">
+  <div class="col-lg-7">
+    {% for e in entries %}
+      <div class="margin-note mb-3">
+        <h2>{{ e.intent }} ({{ e.category }}, {{ e.status }})</h2>
+        <p>{{ e.keywords }}<br>{{ e.answer }}</p>
+        <form method="post" action="{{ url_for('router.delete', id=e.id) }}" onsubmit="return confirm('Delete permanently?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <a href="{{ url_for('router.manage', id=e.id) }}">Edit</a>
+          <button class="btn btn-sm btn-link text-danger">Delete</button>
+        </form>
+      </div>
+    {% else %}<p>No answers yet. Add the first one.</p>{% endfor %}
+    <h2>Questions with no keyword match</h2>
+    <ul>{% for q, n in unmatched %}<li>{{ q }} (asked {{ n }} times)</li>{% else %}<li>None yet.</li>{% endfor %}</ul>
+  </div>
+  <form method="post" class="col-lg-5">
+    {{ form.csrf_token }}
+    {% for f in (form.category, form.intent, form.keywords, form.answer, form.priority, form.status) %}
+      {{ f.label(class="form-label") }}{{ f(class="form-control") }}
+      {% for error in f.errors %}<div class="text-danger">{{ error }}</div>{% endfor %}
+    {% endfor %}
+    {{ form.submit(class="btn btn-primary mt-3") }}
+  </form>
+</div>
+{% endblock %}

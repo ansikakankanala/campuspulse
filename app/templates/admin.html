@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Faculty dashboard</h1>
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3"><div class="panel h-100"><strong>Registered students: {{ total }}</strong></div></div>
+  {% for endpoint, title, text in [("resources.edit", "Upload a document", "Add notes or a question paper."), ("resources.subjects", "Manage subjects", "Add subjects and units."), ("insights.gaps", "Review gaps", "See unanswered questions.")] %}
+  <div class="col-sm-6 col-xl-3"><a class="panel tile" href="{{ url_for(endpoint) }}"><h2>{{ title }}</h2><p>{{ text }}</p></a></div>
+  {% endfor %}
+</div>
+<h2>Newest students</h2>
+<div class="table-responsive">
+  <table class="table">
+    <thead><tr><th>Name</th><th>Email</th><th>Course</th><th>Semester</th></tr></thead>
+    <tbody>
+    {% for s in recent %}
+      <tr><td>{{ s.name }}</td><td>{{ s.email }}</td><td>{{ s.profile.course if s.profile else "Not set" }}</td><td>{{ s.profile.semester if s.profile else "Not set" }}</td></tr>
+    {% else %}
+      <tr><td colspan="4">No students have registered yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

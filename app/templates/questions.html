@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Previous-year questions</h1>
+<form class="row g-2 mb-4">
+  <div class="col-md-4"><select name="subject" class="form-select" aria-label="Subject"><option value="">All subjects</option>
+    {% for s in subjects %}<option value="{{ s.id }}" {% if s.id == subject_id %}selected{% endif %}>{{ s.code }} {{ s.name }}</option>{% endfor %}</select></div>
+  <div class="col-md-3"><select name="unit" class="form-select" aria-label="Unit"><option value="">Any unit</option>
+    {% for s in subjects %}{% for u in s.units %}<option value="{{ u.id }}" {% if u.id == unit_id %}selected{% endif %}>{{ s.code }}: {{ u.title }}</option>{% endfor %}{% endfor %}</select></div>
+  <div class="col-md-3"><input name="topic" value="{{ topic }}" class="form-control" placeholder="Topic" aria-label="Topic"></div>
+  <div class="col-md-2"><button class="btn btn-primary w-100">Search</button></div>
+</form>
+<p>{{ rows|length }} questions found{% if counts %}: {% for year, n in counts %}{{ n }} in {{ year }}{{ ", " if not loop.last }}{% endfor %}{% endif %}.</p>
+{% if repeated %}
+  <h2>Similar questions in more than one paper</h2>
+  {% for r in repeated %}<div class="margin-note mb-3">{{ r.text }}<br><small>{{ r.papers }} papers, years: {{ r.years|join(", ") }}</small></div>{% endfor %}
+{% endif %}
+<h2>Questions</h2>
+{% for q in rows %}
+  <p>{{ q.text }}<br><a href="{{ url_for('resources.download', id=q.document_id) }}#page={{ q.page }}">{{ q.document.title }}, {{ q.document.academic_year }}, page {{ q.page }}</a></p>
+  <form method="post" action="{{ url_for('chat.chat') }}" class="d-flex gap-2 mb-4">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="question" value="{{ q.text[:500] }}">
+    <input type="hidden" name="subject" value="{{ q.document.subject_id }}">
+    <select name="mode" class="form-select w-auto" aria-label="Answer style"><option value="exam">Exam answer</option><option value="normal">Normal answer</option><option value="simple">Simple answer</option></select>
+    <button class="btn btn-outline-dark">Answer from notes</button></form>
+{% else %}<p>Nothing matched. Papers must be uploaded as “Question paper” and contain selectable text.</p>{% endfor %}
+{% endblock %}

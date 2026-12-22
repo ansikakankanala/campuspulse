@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_chats.html" import resume %}
+{% block content %}
+<h1>Chat history</h1>
+<form class="d-flex gap-2 flex-wrap mb-3">
+  <input name="q" value="{{ q }}" class="form-control w-auto" placeholder="Search your chats" aria-label="Search your chats">
+  <select name="subject" class="form-select w-auto" aria-label="Subject"><option value="">All subjects</option>
+    {% for s in subjects %}<option value="{{ s.id }}" {% if s.id == subject_id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select>
+  <select name="unit" class="form-select w-auto" aria-label="Unit"><option value="">Any unit</option>
+    {% for s in subjects %}{% for u in s.units %}<option value="{{ u.id }}" {% if u.id == unit_id %}selected{% endif %}>{{ s.code }} unit {{ u.number }}</option>{% endfor %}{% endfor %}</select>
+  <input type="date" name="since" value="{{ request.args.get('since', '') }}" class="form-control w-auto" aria-label="Active since">
+  <button class="btn btn-primary">Search</button>
+</form>
+{% for c, last, s, snippet in rows %}
+  <div class="card mb-3"><strong>{{ c.title }}</strong>
+    <div>{{ s.name if s else "General" }}{% for u in s.units if s and u.id == c.unit_id %}, unit {{ u.number }}{% endfor %}, {{ c.updated_at.strftime("%d %b %Y") }}</div>
+    <p>{{ snippet }}</p>{{ resume(last, "Continue this chat") }}</div>
+{% else %}<p>No conversations found.</p>{% endfor %}
+{% if page.has_prev %}<a href="{{ url_for('chat.history', page=page.prev_num, q=q, subject=subject_id, unit=unit_id) }}">Newer</a>{% endif %}
+{% if page.has_next %}<a href="{{ url_for('chat.history', page=page.next_num, q=q, subject=subject_id, unit=unit_id) }}">Older</a>{% endif %}
+{% endblock %}

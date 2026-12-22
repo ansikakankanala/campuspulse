@@ -1,0 +1,11 @@
+Flask>=3.0,<4
+Flask-SQLAlchemy>=3.1,<4
+Flask-Login>=0.6.3,<1
+Flask-WTF>=1.2,<2
+Flask-Limiter>=3.5,<5
+python-dotenv>=1.0,<2
+pytest>=8,<10
+email-validator>=2,<3
+pypdf>=5,<7
+scikit-learn>=1.5,<2
+reportlab>=4,<5

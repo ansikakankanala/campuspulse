@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · CampusPulse{% endblock %}
+{% block content %}
+{% set login = request.endpoint == "auth.login" %}
+<div class="split">
+  <form method="post" class="panel" novalidate data-loading="{{ 'Logging in…' if login else 'Creating account…' }}">
+    <h1>{{ "Welcome back" if login else title }}</h1>
+    {{ form.csrf_token }}
+    {% set names = ["email", "password"] if login else ["name", "email", "password", "confirm", "department", "roll_number", "year"] %}
+    {% for name in names %}
+      {% set field = form[name] %}
+      <div class="mb-3">
+        {{ field.label }}
+        {% set attrs = {"class": "form-select" if field.type == "SelectField" else "form-control"} %}
+        {% if field.errors %}{% set _ = attrs.update({"aria-invalid": "true", "aria-describedby": field.id ~ "-error"}) %}{% endif %}
+        {% if field.type == "PasswordField" %}
+          {% set _ = attrs.update({"autocomplete": "current-password" if login else "new-password"}) %}
+          <div class="pw">{{ field(**attrs) }}<button type="button" data-toggle="{{ field.id }}" aria-label="Show {{ field.label.text|lower }}" aria-pressed="false" hidden>Show</button></div>
+        {% elif name == "department" and department_names() %}
+          <select name="department" id="department" class="form-select">{% for d in department_names() %}<option {% if field.data and same_name(d, field.data) %}selected{% endif %}>{{ d }}</option>{% endfor %}</select>
+        {% else %}{{ field(**attrs) }}{% endif %}
+        {% if field.errors %}<p class="field-error" id="{{ field.id }}-error">{{ field.errors|join(" ") }}</p>{% endif %}
+      </div>
+    {% endfor %}
+    <button type="submit" class="btn btn-primary">{{ form.submit.label.text }}</button>
+    {% if login %}<p>New student? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
+    {% else %}<p>Already registered? <a href="{{ url_for('auth.login') }}">Log in</a></p>{% endif %}
+  </form>
+  <aside class="showcase" aria-label="What CampusPulse offers">
+    <h2>Study from your own college’s notes.</h2>
+    <svg viewBox="0 0 360 150" role="img" aria-label="Illustration of three students">
+      {% for x, skin, hair, shirt in [(65, "#c98e67", "#2b2140", "#4b3f9e"), (180, "#8d5a3b", "#1d1a26", "#e58f65"), (295, "#f0c3a0", "#6b3f2a", "#3f6fb5")] %}
+      <path d="M{{ x - 52 }} 150c0-70 104-70 104 0z" fill="{{ shirt }}"/>
+      <circle cx="{{ x }}" cy="58" r="34" fill="{{ hair }}"/><circle cx="{{ x }}" cy="67" r="28" fill="{{ skin }}"/>
+      <path d="M{{ x - 10 }} 77q10 9 20 0" stroke="#231f3d" stroke-width="3" fill="none"/>
+      <circle cx="{{ x - 10 }}" cy="62" r="3" fill="#231f3d"/><circle cx="{{ x + 10 }}" cy="62" r="3" fill="#231f3d"/>
+      {% endfor %}
+    </svg>
+    {% for heading, text in [("Answers with page numbers", "Check every answer against your course documents."), ("Previous-year questions", "Search papers your faculty uploaded."), ("Organised by subject and unit", "Notes and syllabi for your semester.")] %}
+    <div class="note"><strong>{{ heading }}</strong><p>{{ text }}</p></div>
+    {% endfor %}
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Documents</h1>
+{% if current_user.role == "admin" %}<a class="btn btn-primary mb-3" href="{{ url_for('resources.edit') }}">Upload document</a>{% endif %}
+<div class="table-responsive"><table class="table">
+  <thead><tr><th>Title</th><th>Subject</th><th>Type</th><th>Year</th><th>Actions</th></tr></thead>
+  <tbody>
+  {% for d in documents %}
+    <tr>
+      <td><a href="{{ url_for('resources.download', id=d.id) }}">{{ d.title }}</a>{% if not d.active %} (inactive){% endif %}<br><small>Version {{ d.version }}, updated {{ d.updated_at.strftime('%d %b %Y') }}{% if current_user.role == 'admin' %}. {{ d.index_status.message if d.index_status else 'Not processed' }}{% endif %}</small></td>
+      <td>{{ d.subject.code }}{% if d.unit %}, unit {{ d.unit.number }}{% endif %}</td>
+      <td>{{ d.doc_type }}</td><td>{{ d.academic_year }}</td>
+      <td>
+      {% if current_user.role == "admin" %}
+        <a href="{{ url_for('resources.edit', id=d.id) }}">Edit or replace</a>
+        {% for action, label in [("toggle", "Deactivate" if d.active else "Activate"), ("reprocess", "Reprocess"), ("delete", "Delete")] %}
+          <form method="post" class="d-inline" action="{{ url_for('resources.change', id=d.id, action=action) }}" {% if action == "delete" %}onsubmit="return confirm('Delete permanently?')"{% endif %}>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-link">{{ label }}</button>
+          </form>
+        {% endfor %}
+      {% else %}<a href="{{ url_for('resources.download', id=d.id) }}">Download</a>{% endif %}
+      </td>
+    </tr>
+  {% else %}<tr><td colspan="5">No documents available yet.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

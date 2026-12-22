@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_chats.html" import resume %}
+{% block content %}
+<section class="welcome">
+  <h1>Welcome, {{ current_user.name }}</h1>
+  <p>{% with p = current_user.profile %}{% if p %}{{ p.course }}, {{ p.department }}, semester {{ p.semester }}{% else %}<a href="{{ url_for('main.profile') }}">Add your department and semester</a> to see your material.{% endif %}{% endwith %}</p>
+  <p>{{ tip }}</p>
+  {% if chats %}<p>Last question: “{{ chats[0][0].question }}”</p>{{ resume(chats[0][0], "Continue studying", "btn btn-primary") }}
+  {% else %}<a class="btn btn-primary" href="{{ url_for('chat.chat') }}">Ask CampusPulse</a>{% endif %}
+</section>
+
+<h2>Your subjects</h2>
+<div class="cards">
+  {% for s in subjects %}
+  <a class="card tile" href="{{ url_for('dashboard.subject', id=s.id) }}"><strong>{{ s.name }}</strong><br>{{ s.code }}<p>Units: {{ s.units|length }}. Documents: {{ documents|selectattr("subject_id", "equalto", s.id)|list|length }}.</p></a>
+  {% else %}<p>No subjects yet for your department and semester.</p>{% endfor %}
+</div>
+
+<div class="cards">
+  <section class="card"><h2>Recent conversations</h2>
+    {% for m, s in chats %}{{ resume(m, (s.code ~ ": " if s else "") ~ m.question|truncate(60)) }}{% else %}<p>Your chats will appear here after your first question.</p>{% endfor %}</section>
+  <section class="card"><h2>Your activity</h2><p>Questions asked: {{ asked }}<br>Conversations: {{ chat_count }}</p></section>
+  {% for heading, items in [("New question papers", papers), ("Recent resources", recent)] %}
+  <section class="card"><h2>{{ heading }}</h2>
+    {% for d in items %}<p><a href="{{ url_for('resources.download', id=d.id) }}">{{ d.title }}</a></p>{% else %}<p>Nothing uploaded yet.</p>{% endfor %}</section>
+  {% endfor %}
+</div>
+{% if announcements %}<h2>Announcements</h2>{% endif %}
+{% for a in announcements %}<div class="card"><strong>{{ a.title }}</strong><br>{{ a.body }}</div>{% endfor %}
+{% endblock %}

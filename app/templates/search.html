@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Search course material</h1>
+<form class="row g-2 mb-4">
+  <div class="col-md-7"><input name="q" value="{{ query }}" maxlength="300" class="form-control" aria-label="Search words" placeholder="For example, third normal form" required></div>
+  <div class="col-md-3"><select name="subject" class="form-select" aria-label="Subject">
+    <option value="">All my subjects</option>
+    {% for s in subjects %}<option value="{{ s.id }}" {% if s.id == subject_id %}selected{% endif %}>{{ s.code }} {{ s.name }}</option>{% endfor %}
+  </select></div>
+  <div class="col-md-2"><button class="btn btn-primary w-100">Search</button></div>
+</form>
+{% for score, c in results %}
+  <article class="margin-note mb-4">
+    <h2><a href="{{ url_for('resources.download', id=c.document_id) }}#page={{ c.page }}">{{ c.document.title }}, page {{ c.page }}</a></h2>
+    <p>{{ c.document.subject.code }}{% if c.document.unit %}, unit {{ c.document.unit.number }}{% endif %}</p>
+    <p>{{ c.text|truncate(350) }}</p>
+  </article>
+{% else %}
+  {% if query %}<p>No passage matched. Try the words used in your notes, or another subject.</p>{% endif %}
+{% endfor %}
+{% endblock %}

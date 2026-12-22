@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+{% set token %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endset %}
+{% set pick %}<select name="department" class="form-select mb-2" aria-label="Department">{% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select>
+<select name="year" class="form-select mb-2" aria-label="Academic year" data-year>{% for y in range(1, 5) %}<option value="{{ y }}">Year {{ y }}</option>{% endfor %}</select>
+<select name="semester" class="form-select mb-2" aria-label="Semester">{% for n in range(1, 9) %}<option value="{{ n }}">Semester {{ n }}</option>{% endfor %}</select>{% endset %}
+<section class="welcome"><h1>Academic structure</h1><p>Department, year and semester decide which courses students see. Manage units under <a href="{{ url_for('resources.subjects') }}">Units</a>.</p></section>
+<div class="cards" id="departments">
+  <form method="post" class="card">{{ token }}<h2>Add department</h2><input name="name" class="form-control mb-2" maxlength="80" required aria-label="Department name"><button class="btn btn-primary">Add department</button></form>
+  <form method="post" class="card">{{ token }}<h2>Create course</h2>{{ pick }}<input name="code" class="form-control mb-2" placeholder="Course code" required aria-label="Course code"><input name="title" class="form-control mb-2" placeholder="Course name" required aria-label="Course name"><textarea name="description" class="form-control mb-2" maxlength="600" placeholder="Description (optional)" aria-label="Description"></textarea><button class="btn btn-primary" name="create" value="1">Create course</button></form>
+  <form method="post" class="card">{{ token }}<h2>Assign existing course</h2>{{ pick }}<select name="subject" class="form-select mb-2" aria-label="Course">{% for c in courses %}<option value="{{ c.id }}">{{ c.code }}: {{ c.name }}</option>{% endfor %}</select><button class="btn btn-primary">Assign</button></form>
+</div>
+<div class="cards">{% for group in mappings|selectattr("active")|groupby("department.name") %}<div class="card"><h2>{{ group.grouper }}</h2>
+  {% for s in group.list|groupby("semester") %}<div>Semester {{ s.grouper }}: <strong>{{ s.list|length }}</strong></div>{% endfor %}</div>{% endfor %}</div>
+<h2 id="courses">Courses and year/semester mapping</h2>
+<form class="d-flex gap-2 flex-wrap mb-3">
+  <select name="department" class="form-select w-auto" aria-label="Filter by department"><option value="">All departments</option>{% for d in departments %}<option value="{{ d.id }}" {% if request.args.get('department') == d.id|string %}selected{% endif %}>{{ d.name }}</option>{% endfor %}</select>
+  <select name="semester" class="form-select w-auto" aria-label="Filter by semester"><option value="">All semesters</option>{% for n in range(1, 9) %}<option value="{{ n }}" {% if request.args.get('semester') == n|string %}selected{% endif %}>Semester {{ n }}</option>{% endfor %}</select>
+  <button class="btn btn-outline-dark">Filter</button></form>
+<div class="cards" id="mapping">{% for m in shown %}<article class="card"><span class="code">{{ m.department.name }} · Year {{ year_of(m.semester) }} · Sem {{ m.semester }} · {{ "Active" if m.active else "Off" }}</span>
+  <form method="post" class="mt-2">{{ token }}
+    <input name="title" value="{{ m.subject.name }}" class="form-control mb-2" aria-label="Course name" required>
+    <input name="code" value="{{ m.subject.code }}" class="form-control mb-2" aria-label="Course code" required>
+    <textarea name="description" class="form-control mb-2" maxlength="600" aria-label="Description">{{ m.subject.info.description if m.subject.info else '' }}</textarea>
+    <select name="semester" class="form-select mb-2" aria-label="Year and semester">{% for y in range(1, 5) %}<optgroup label="Year {{ y }}">{% for n in (2*y-1, 2*y) %}<option value="{{ n }}" {% if n == m.semester %}selected{% endif %}>Semester {{ n }}</option>{% endfor %}</optgroup>{% endfor %}</select>
+    <button name="edit" value="{{ m.id }}" class="btn btn-primary btn-sm">Save</button></form>
+  <form method="post" {% if m.active %}onsubmit="return confirm('Hide this course from students?')"{% endif %}>{{ token }}<button name="toggle" value="{{ m.id }}" class="btn btn-link btn-sm">{{ "Deactivate" if m.active else "Activate" }}</button></form>
+</article>{% else %}<div class="card">No courses match.</div>{% endfor %}</div>
+{% endblock %}

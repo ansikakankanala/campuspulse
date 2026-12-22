@@ -1,0 +1,6 @@
+{% macro resume(message, label, style="link") %}
+<form method="post" action="{{ url_for('dashboard.resume', id=message.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="{{ style }}">{{ label }}</button>
+</form>
+{% endmacro %}

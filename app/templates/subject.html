@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_chats.html" import resume %}
+{% block content %}
+<p><a href="{{ url_for('main.account') }}">Back to dashboard</a></p>
+<h1>{{ subject.name }}</h1>
+<p>{{ subject.code }}, semester {{ current_user.profile.semester }}</p>
+{% if subject.info and subject.info.description %}<p>{{ subject.info.description }}</p>{% endif %}
+<div class="cards"><div class="card"><div class="stat">{{ subject.units|length }}</div>Units</div><div class="card"><div class="stat">{{ asked }}</div>Questions you asked</div><div class="card"><div class="stat">{{ minutes }}</div>Minutes studied</div></div>
+<p><a class="btn btn-primary" href="{{ url_for('chat.chat', subject=subject.id) }}">Ask about this subject</a>
+   <a href="{{ url_for('insights.questions', subject=subject.id) }}">Question papers</a></p>
+<div class="cards">
+  {% for u in [none] + subject.units %}
+  <section class="card"><h2>{% if u %}Unit {{ u.number }}: {{ u.title }}{% else %}Whole subject{% endif %}</h2>
+    {% for d in documents if d.unit_id == (u.id if u else none) and d.doc_type != "Question paper" %}<p><a href="{{ url_for('resources.download', id=d.id) }}">{{ d.title }}</a></p>{% else %}<p>No documents yet.</p>{% endfor %}</section>
+  {% endfor %}
+</div>
+<h2>Previous-year question papers</h2>
+{% for d in documents if d.doc_type == "Question paper" %}<p><a href="{{ url_for('resources.download', id=d.id) }}">{{ d.title }} ({{ d.academic_year }})</a></p>{% else %}<p>No question papers yet.</p>{% endfor %}
+<div data-study="{{ subject.id }}" data-token="{{ csrf_token() }}"></div>
+<h2>Earlier conversations</h2>
+{% for m, s in chats %}{{ resume(m, m.question|truncate(80)) }}{% else %}<p>No conversations in this subject yet.</p>{% endfor %}
+{% endblock %}

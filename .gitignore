@@ -1,0 +1,26 @@
+# Environment variables and secrets
+.env
+.env.*
+
+# Virtual environments
+.venv/
+venv/
+
+# Database and instance data
+instance/
+*.db
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Testing
+.pytest_cache/
+.coverage
+
+# IDE settings
+.vscode/
+
+# Logs
+*.log

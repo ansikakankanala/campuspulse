@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_chats.html" import resume %}
+{% macro t(s) %}{{ s // 3600 }} h {{ s % 3600 // 60 }} min{% endmacro %}
+{% block content %}
+<h1>Study activity</h1>
+{% if total or asked %}<p>Total active time: <strong>{{ t(total) }}</strong>. {% if subjects %}Most studied: {{ subjects[0][0] }}.{% endif %}</p>
+<div class="cards">
+  {% for heading, rows in [("By subject", subjects), ("Last 7 days", days)] %}
+  <section class="card"><h2>{{ heading }}</h2>
+    {% set top = rows|map(attribute=1)|max %}
+    {% for name, s in rows %}<div>{{ name }}: {{ t(s) }}<meter class="w-100" min="0" max="{{ top or 1 }}" value="{{ s }}"></meter></div>{% endfor %}</section>
+  {% endfor %}
+</div>{% else %}<p>No study time yet. Open a subject or ask a question in it.</p>{% endif %}
+<div class="cards">
+  <section class="card"><h2>Study time, last 7 days</h2><p>Minutes of active study per day.</p><canvas id="trend"></canvas></section>
+  <section class="card"><h2>Questions by course</h2><p>All questions you have asked.</p>{% if asked %}<canvas id="asked"></canvas>{% else %}<p>No questions yet.</p>{% endif %}</section>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  const days = {{ days|tojson }}, asked = {{ asked|tojson }};
+  const draw = (id, type, rows, data) => {
+    const el = document.getElementById(id);
+    if (el && window.Chart) new Chart(el, {type, data: {labels: rows.map(r => r[0]),
+      datasets: [{label: id === "trend" ? "Minutes" : "Questions", data, tension: .35, fill: type === "line",
+        backgroundColor: type === "line" ? "#4b3f9e22" : ["#4b3f9e", "#e58f65", "#3f6fb5", "#8b7fd1", "#d9a441"],
+        borderColor: type === "line" ? "#4b3f9e" : "#fff"}]},
+      options: {plugins: {legend: {display: type === "doughnut", position: "bottom"}}}});
+  };
+  draw("trend", "line", days, days.map(r => Math.round(r[1] / 60)));
+  draw("asked", "doughnut", asked, asked.map(r => r[1]));
+</script>
+<p>Time is counted from when tracking was added, so older chats have questions but no time.</p>
+<h2>Recently studied</h2>
+{% for m, s in chats %}{{ resume(m, m.question|truncate(80)) }}{% else %}<p>No questions yet.</p>{% endfor %}
+{% endblock %}

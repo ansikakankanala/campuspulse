@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+  <div class="hero mb-4">
+    <h1>Answers from your own college’s material.</h1>
+    <p>Ask questions about your notes, syllabi and past papers, and see which page each answer came from.</p>
+    <a class="btn btn-lg" href="{{ url_for('auth.login') }}">Log in</a>
+  </div>
+  <div class="row g-3">
+    {% for title, text in [("Cited answers", "Document names and page numbers with answers from course material."), ("Question papers", "Browse and search questions from previous years."), ("Faculty review", "Unanswered questions are collected for staff to follow up.")] %}
+    <div class="col-md-4"><div class="panel h-100"><h2>{{ title }}</h2><p class="mb-0">{{ text }}</p></div></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

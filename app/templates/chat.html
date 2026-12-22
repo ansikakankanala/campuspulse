@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="mx-auto" style="max-width:48rem">
+  <div class="d-flex justify-content-between align-items-center">
+    <h1 class="h2">Ask your course material</h1>
+    <form method="post" action="{{ url_for('chat.new') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline-dark">New chat</button></form>
+  </div>
+  {% if not subjects %}<div class="alert alert-warning">No documents are available to your account, so questions can't be answered. <a href="{{ url_for('resources.documents') }}">See why</a></div>{% endif %}
+  {% for m in history %}
+    <p class="ms-auto bubble">{{ m.question }}</p>
+    <div class="margin-note answer mb-4" id="m{{ m.id }}">
+      {{ m.answer|md }}
+      {% for s in m.sources %}
+        <details><summary>[{{ s.n }}] {{ s.title }}, {{ s.subject }}{% if s.unit %}, unit {{ s.unit }}{% endif %}, page {{ s.page }}</summary>
+          <p>{{ s.excerpt }} <a href="{{ url_for('resources.download', id=s.id) }}#page={{ s.page }}">Open page</a></p></details>
+      {% endfor %}
+      <button type="button" class="link" data-copy>Copy answer</button>
+      <form method="post" action="{{ url_for('insights.feedback', id=m.id) }}" class="mt-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% for value, label, chosen in [("yes", "Helpful", m.feedback and m.feedback.helpful), ("no", "Not helpful", m.feedback and not m.feedback.helpful)] %}
+          <button name="helpful" value="{{ value }}" aria-pressed="{{ 'true' if chosen else 'false' }}" class="btn btn-sm {{ 'btn-dark' if chosen else 'btn-outline-dark' }}">{{ label }}</button>
+        {% endfor %}
+      </form>
+    </div>
+  {% else %}<p>Ask a question, for example “What is normalization?”</p>{% endfor %}
+  <form method="post" class="panel composer" onsubmit="this.send.disabled=true;this.send.textContent='Thinking…'">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <textarea name="question" class="form-control mb-2" rows="2" maxlength="500" aria-label="Your question" required></textarea>
+    <div class="d-flex gap-2 flex-wrap">
+      <select name="subject" class="form-select w-auto" aria-label="Subject"><option value="">All my subjects</option>
+        {% for s in subjects %}<option value="{{ s.id }}" {% if s.id == subject_id %}selected{% endif %}>{{ s.code }} {{ s.name }}</option>{% endfor %}</select>
+      <select name="unit" class="form-select w-auto" aria-label="Unit"><option value="">All units</option>
+        {% for s in subjects %}{% for u in s.units %}<option value="{{ u.id }}" {% if u.id == unit_id %}selected{% endif %}>{{ s.code }} unit {{ u.number }}</option>{% endfor %}{% endfor %}</select>
+      <select name="mode" class="form-select w-auto" aria-label="Answer style">
+        {% for key in modes %}<option value="{{ key }}" {% if key == mode %}selected{% endif %}>{{ key|capitalize }} answer</option>{% endfor %}</select>
+      <button name="send" class="btn btn-primary ms-auto">Ask</button>
+    </div>
+  </form>
+</div>
+{% if study_id and current_user.role == "student" %}<div data-study="{{ study_id }}" data-token="{{ csrf_token() }}"></div>{% endif %}
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script>
+  if (window.mermaid) {
+    mermaid.initialize({startOnLoad: false, securityLevel: "strict"});
+    for (const n of document.querySelectorAll("pre.mermaid"))
+      mermaid.parse(n.textContent).then(() => mermaid.run({nodes: [n]}))
+        .catch(() => n.textContent = "A diagram could not be produced for this answer.");
+  }
+  for (const b of document.querySelectorAll("[data-copy]"))
+    b.onclick = () => navigator.clipboard.writeText(b.parentElement.innerText).then(() => b.textContent = "Copied");
+</script>
+{% endblock %}
