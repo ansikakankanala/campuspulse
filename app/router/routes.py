@@ -1,4 +1,4 @@
-from flask import Blueprint, redirect, render_template, request, url_for
+from flask import Blueprint, current_app, flash, redirect, render_template, request, url_for
 from flask_wtf import FlaskForm
 from wtforms import IntegerField, SelectField, StringField, SubmitField, TextAreaField
 from wtforms.validators import DataRequired, Length, NumberRange
@@ -7,8 +7,27 @@ from ..auth.access import role_required
 from ..extensions import db
 from ..models import QueryLog, RouterEntry
 from ..resources.forms import text
+from . import dynamo
 
 bp = Blueprint("router", __name__)
+
+
+def publish():
+    if not dynamo.enabled():
+        return
+    try:
+        dynamo.DynamoKeywordRepository().mirror(db.session.scalars(db.select(RouterEntry)).all())
+    except Exception:
+        current_app.logger.exception("DynamoDB sync failed")
+        flash("Saved locally, but DynamoDB was not updated. Check the service log.")
+
+
+@bp.cli.command("sync")
+def sync():
+    """Copy all predefined answers to DynamoDB."""
+    rows = db.session.scalars(db.select(RouterEntry)).all()
+    dynamo.DynamoKeywordRepository().mirror(rows)
+    print(f"Synced {len(rows)} answers to DynamoDB")
 
 
 class EntryForm(FlaskForm):
@@ -37,6 +56,7 @@ def manage(id=None):
         form.populate_obj(entry)
         db.session.add(entry)
         db.session.commit()
+        publish()
         return redirect(url_for(".manage"))
     if id:
         return render_template("form.html", form=form, title="Edit answer")
@@ -52,4 +72,5 @@ def manage(id=None):
 def delete(id):
     db.session.delete(db.get_or_404(RouterEntry, id))
     db.session.commit()
+    publish()
     return redirect(url_for(".manage"))
